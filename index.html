@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CENDERAWASIH: Dashboard Papua Barat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <style>
+    :root {
+      --bg: #f1f6f4;
+      --ink: #0d2b29;
+      --teal-dark: #052f2d;
+      --teal: #0b6e69;
+      --teal-bright: #0b8f87;
+      --gold: #ffc421;
+      --terra: #c84b31;
+      --sidebar-w: 280px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 'Source Sans 3', sans-serif;
+    }
+    h1, h2, b, th { font-family: 'Bricolage Grotesque', sans-serif; }
+
+    /* Layout Utama: Sidebar + Konten */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar Kiri */
+    aside.sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 28px 20px 24px;
+      color: #fff;
+      background: linear-gradient(175deg, #042523 0%, #074b47 60%, #0b7a74 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 10;
+      box-shadow: 4px 0 20px rgba(5, 47, 45, 0.14);
+    }
+    .brand h1 {
+      font-size: 1.60rem;
+      margin: 0;
+      color: var(--gold);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      opacity: 0.85;
+      line-height: 1.35;
+    }
+    .side-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Menu Indikator Vertikal */
+    #ind {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #ind button {
+      width: 100%;
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font: 600 14.5px 'Source Sans 3', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    #ind button:hover { background: rgba(255,255,255,0.14); }
+    #ind button.on {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Tombol Tahun */
+    #th {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #th button {
+      flex: 1 1 30%;
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font: 600 13.5px 'Source Sans 3', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    #th button:hover { background: rgba(255,255,255,0.16); }
+    #th button.on {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .th-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 196, 33, 0.25);
+    }
+    .btn-mini {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font: 600 13px 'Source Sans 3', sans-serif;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .btn-mini:hover { background: rgba(255,255,255,0.2); }
+
+    .hero-art {
+      position: absolute;
+      right: -18px;
+      bottom: 12px;
+      width: 220px;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    /* Area Konten Utama */
+    main.content {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 26px 28px 36px;
+      min-width: 0;
+    }
+
+    /* Kartu Kabupaten */
+    .kartu {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+    .kartu div {
+      background: #fff;
+      border-radius: 18px 18px 12px 12px;
+      padding: 14px 8px 12px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(5,47,45,0.08);
+      border-bottom: 5px solid var(--c);
+      transition: transform 0.2s ease, background 0.2s ease;
+      user-select: none;
+    }
+    .kartu div:hover { transform: translateY(-3px); }
+    .kartu div.on { background: var(--teal-dark); color: #fff; }
+    .kartu b { display: block; font-size: 1.35rem; margin-top: 4px; }
+    .kartu span { display: block; min-height: 38px; font-weight: 600; font-size: 0.86rem; line-height: 1.2; }
+
+    /* Cerita */
+    .cerita {
+      background: var(--gold);
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin: 18px 0;
+      font-size: 1.05rem;
+      line-height: 1.5;
+      box-shadow: 0 4px 14px rgba(255, 196, 33, 0.24);
+    }
+
+    /* Grid Grafik */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    section {
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(5,47,45,0.05);
+      min-width: 0;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; color: var(--teal-dark); }
+    .k { position: relative; height: 310px; width: 100%; }
+    .lebar { grid-column: 1 / -1; }
+    #kait { margin: 0 0 14px; color: #2b4c49; }
+
+    /* Tabel Data Mentah */
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn-dl {
+      background: var(--teal);
+      border: none;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 99px;
+      font: 600 14px 'Source Sans 3', sans-serif;
+      cursor: pointer;
+    }
+    .btn-dl:hover { background: var(--teal-dark); }
+    .table-wrap { overflow-x: auto; max-height: 420px; border-radius: 12px; border: 1px solid #e1ece8; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; text-align: right; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid #eaf1ee; white-space: nowrap; }
+    th {
+      background: var(--teal-dark);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+      border-bottom: 3px solid var(--terra);
+    }
+    th:first-child, td:first-child { text-align: left; font-weight: 600; }
+    tr:nth-child(even) { background: #f8fbfa; }
+    tr:hover { background: #edf5f2; }
+    tr.highlight { background: #fff7dc !important; }
+
+    footer { margin: 24px 0 8px; text-align: center; color: #4a6b68; font-size: 0.9rem; }
+
+    /* Responsif Tablet & HP */
+    @media (max-width: 1150px) {
+      .kartu { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .app { flex-direction: column; }
+      aside.sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+      }
+      #ind { flex-direction: row; flex-wrap: wrap; }
+      #ind button { width: auto; }
+      .side-actions { flex-direction: row; }
+      main.content { margin-left: 0; padding: 18px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kartu { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <svg class="hero-art" viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="cenderawasihGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffe58f"/>
+          <stop offset="55%" stop-color="#ffc421"/>
+          <stop offset="100%" stop-color="#c84b31"/>
+        </linearGradient>
+      </defs>
+      <!-- Kepala & Paruh -->
+      <path d="M58 58C64 46 78 42 90 48C94 50 96 54 94 58C88 60 80 62 72 64C66 65 60 64 58 58Z" fill="#ffe58f"/>
+      <path d="M59 57L42 54L56 61Z" fill="#ffc421"/>
+      <circle cx="76" cy="52" r="2.2" fill="#052f2d"/>
+      <!-- Badan -->
+      <path d="M72 63C86 60 104 66 116 80C124 90 128 106 122 120C106 114 90 102 80 86C74 76 70 68 72 63Z" fill="url(#cenderawasihGrad)"/>
+      <!-- Sayap Atas -->
+      <path d="M88 66C106 38 142 22 182 26C160 40 144 58 134 78C122 72 104 68 88 66Z" fill="url(#cenderawasihGrad)"/>
+      <path d="M100 60C118 40 142 30 166 30" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+      <!-- Sayap Bawah / Dada -->
+      <path d="M98 78C124 68 158 72 192 86C164 90 140 96 120 108C112 96 104 86 98 78Z" fill="#ffc421" opacity="0.9"/>
+      <!-- Bulu Ekor Panjang Menjuntai -->
+      <path d="M120 112C152 118 184 138 214 172C184 156 154 140 122 128" stroke="url(#cenderawasihGrad)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M118 118C146 132 174 158 196 196" stroke="#ffc421" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M114 122C134 146 152 178 164 210" stroke="#c84b31" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/>
+      <!-- Ujung Bulu Ekor Melengkung -->
+      <path d="M122 116C162 108 206 118 242 146" stroke="#ffe58f" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <circle cx="243" cy="147" r="3" fill="#ffe58f"/>
+      <path d="M120 120C156 126 198 152 224 188" stroke="#ffc421" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <circle cx="225" cy="189" r="2.8" fill="#ffc421"/>
+    </svg>
+
+    <div class="brand">
+      <h1>CENDERAWASIH</h1>
+      <p>Cermin Data Kesejahteraan Wilayah Papua Barat.</p>
+    </div>
+
+    <div>
+      <span class="side-label">Pilih Indikator</span>
+      <nav id="ind"></nav>
+    </div>
+
+    <div>
+      <span class="side-label">Pilih Tahun (bisa &gt;1)</span>
+      <nav id="th"></nav>
+      <div class="th-actions">
+        <button class="btn-mini" id="btnAllTh">Semua</button>
+        <button class="btn-mini" id="btnResetTh">Terbaru</button>
+      </div>
+    </div>
+
+    <div class="side-actions">
+      <span class="side-label" style="margin-bottom:2px">Aksi Kabupaten</span>
+      <button class="btn-mini" id="btnAllKab">Pilih Semua</button>
+      <button class="btn-mini" id="btnResetKab">Reset (1 Daerah)</button>
+    </div>
+  </aside>
+
+  <!-- KONTEN UTAMA -->
+  <main class="content">
+    <div class="kartu" id="kartu"></div>
+    <div class="cerita" id="cerita"></div>
+
+    <div class="grid">
+      <section>
+        <h2 id="j1"></h2>
+        <div class="k"><canvas id="c1"></canvas></div>
+      </section>
+      <section>
+        <h2 id="j2"></h2>
+        <div class="k"><canvas id="c2"></canvas></div>
+      </section>
+      <section class="lebar">
+        <h2>Apakah kemiskinan berkaitan dengan IPM?</h2>
+        <p id="kait"></p>
+        <div class="k"><canvas id="c3"></canvas></div>
+      </section>
+
+      <section class="lebar">
+        <div class="table-header">
+          <div>
+            <h2 style="margin-bottom:4px">Tabel Data Mentah</h2>
+            <small style="color:#4a6b68">Menampilkan kabupaten dan tahun yang sedang dipilih di sidebar &amp; kartu atas.</small>
+          </div>
+          <button class="btn-dl" id="btnDownload">⬇ Download CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kabupaten</th>
+                <th>Tahun</th>
+                <th>Penduduk (jiwa)</th>
+                <th>Kemiskinan (%)</th>
+                <th>RLS (thn)</th>
+                <th>HLS (thn)</th>
+                <th>UHH (thn)</th>
+                <th>IPM</th>
+              </tr>
+            </thead>
+            <tbody id="tabelBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer id="sumber">Memuat data...</footer>
+  </main>
+</div>
+
+<script>
+const SHEET = '1k35qeIHxyb52K6tXADOmAD3utjekJAjCZ27b-_9maw8';
+const CADANGAN = `kabupaten,tahun,penduduk,miskin,rls,hls,uhh,ipm
+Fakfak,2022,87588,22.06,9.08,14.64,71.22,70.26
+Fakfak,2023,88884,21.38,9.17,14.78,71.44,70.85
+Fakfak,2024,90171,20.86,9.32,14.79,71.57,71.52
+Fakfak,2025,91441,19.86,9.35,14.80,71.78,72.00
+Fakfak,2026,92700,18.08,9.57,14.81,71.91,72.77
+Kaimana,2022,64334,15.29,8.74,12.49,68.65,67.72
+Kaimana,2023,65490,14.57,8.80,12.50,68.96,68.31
+Kaimana,2024,66655,14.41,8.97,12.51,69.20,69.20
+Kaimana,2025,67795,13.83,9.02,12.52,69.54,69.70
+Kaimana,2026,68923,13.35,9.22,12.54,69.76,70.46
+Teluk Wondama,2022,43494,30.06,7.20,11.69,65.03,63.02
+Teluk Wondama,2023,44534,28.90,7.27,11.90,65.32,63.84
+Teluk Wondama,2024,45561,28.47,7.38,11.91,65.50,64.52
+Teluk Wondama,2025,46595,27.57,7.56,11.97,65.74,65.26
+Teluk Wondama,2026,47619,25.64,7.87,12.11,65.87,66.03
+Teluk Bintuni,2022,89105,29.73,8.35,12.43,67.38,68.29
+Teluk Bintuni,2023,90101,28.24,8.51,12.44,67.75,69.01
+Teluk Bintuni,2024,91064,26.99,8.67,12.62,68.05,69.79
+Teluk Bintuni,2025,92009,25.34,8.77,12.63,68.49,70.32
+Teluk Bintuni,2026,92923,22.43,9.09,12.64,68.71,71.12
+Manokwari,2022,198669,19.90,8.45,13.77,71.91,73.92
+Manokwari,2023,201821,18.73,8.54,13.78,72.25,74.52
+Manokwari,2024,204955,18.45,8.67,13.79,72.51,75.15
+Manokwari,2025,208021,17.38,8.89,13.87,72.90,75.96
+Manokwari,2026,211063,15.31,9.21,14.01,73.17,76.85
+Manokwari Selatan,2022,37282,28.55,6.90,12.37,67.84,60.68
+Manokwari Selatan,2023,38055,27.80,6.96,12.56,68.09,61.55
+Manokwari Selatan,2024,38820,26.83,7.17,12.78,68.26,62.45
+Manokwari Selatan,2025,39571,26.52,7.33,12.84,68.53,63.24
+Manokwari Selatan,2026,40319,23.42,7.65,12.95,68.72,64.19
+Pegunungan Arfak,2022,39848,33.71,5.34,11.78,67.50,57.01
+Pegunungan Arfak,2023,40685,32.29,5.51,11.79,67.71,57.82
+Pegunungan Arfak,2024,41470,31.76,5.72,11.80,67.79,58.71
+Pegunungan Arfak,2025,42213,30.88,5.84,11.81,67.92,59.53
+Pegunungan Arfak,2026,42914,28.44,6.16,11.82,68.03,60.41`;
+
+const I = {
+  ipm: ['IPM', 'Kualitas hidup dari kesehatan, pendidikan, & daya beli (makin tinggi makin baik).'],
+  miskin: ['Kemiskinan', 'Persentase penduduk di bawah garis kemiskinan (makin rendah makin baik).'],
+  uhh: ['Harapan hidup', 'Perkiraan rata-rata umur bayi baru lahir (dalam tahun).'],
+  hls: ['Harapan sekolah', 'Perkiraan lama sekolah anak ke depan.'],
+  rls: ['Lama sekolah', 'Rata-rata sekolah penduduk dewasa 25+ thn.'],
+  penduduk: ['Penduduk', 'Perkiraan jumlah jiwa yang tinggal di daerah tersebut.']
+};
+const W = ['#0b8f87', '#ffc421', '#e2574c', '#4361c2', '#6a994e', '#9b5c8f', '#ee8434'];
+
+let D, K, T, ind = 'ipm', G = {};
+let pilihKab = new Set();
+let pilihTh = new Set();
+
+const $ = i => document.getElementById(i);
+const f = v => Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+
+function baca(teks) {
+  const [h, ...b] = teks.trim().split(/\r?\n/).map(r =>
+    r.replace(/^"|"$/g, '').split(/","|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.replace(/"/g, ''))
+  );
+  return b.filter(r => r[0]).map(r =>
+    Object.fromEntries(h.slice(0, 8).map((k, i) => [k, i ? Number(r[i].replace(',', '.')) : r[i]]))
+  );
+}
+
+function tombolInd() {
+  $('ind').innerHTML = '';
+  Object.entries(I).forEach(([k, v]) => {
+    const b = document.createElement('button');
+    b.textContent = v[0];
+    b.className = k == ind ? 'on' : '';
+    b.onclick = () => { ind = k; tampil(); };
+    $('ind').append(b);
+  });
+}
+
+function tombolTh() {
+  $('th').innerHTML = '';
+  T.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.className = pilihTh.has(t) ? 'on' : '';
+    b.onclick = () => {
+      if (pilihTh.has(t)) {
+        if (pilihTh.size > 1) pilihTh.delete(t);
+      } else {
+        pilihTh.add(t);
+      }
+      tampil();
+    };
+    $('th').append(b);
+  });
+}
+
+function gambar(id, type, data, options) {
+  G[id]?.destroy();
+  G[id] = new Chart($(id), { type, data, options: { maintainAspectRatio: false, ...options } });
+}
+
+function downloadCSV() {
+  const rows = D.filter(x => pilihKab.has(x.kabupaten) && pilihTh.has(x.tahun));
+  if (!rows.length) return;
+  const header = ['kabupaten', 'tahun', 'penduduk', 'miskin', 'rls', 'hls', 'uhh', 'ipm'];
+  const csv = [
+    header.join(','),
+    ...rows.map(r => header.map(k => `"${r[k]}"`).join(','))
+  ].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `data_cenderawasih_papuabarat.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function tampil() {
+  const n = I[ind][0];
+  const thList = [...pilihTh].sort((a, b) => a - b);
+  const thAktif = thList.at(-1);
+  const d = D.filter(x => x.tahun == thAktif);
+  const isMiskin = ind === 'miskin';
+  const u = [...d].sort((a, b) => isMiskin ? a[ind] - b[ind] : b[ind] - a[ind]);
+  const terbaik = u[0], terendah = u.at(-1);
+  const aktifList = [...pilihKab];
+
+  tombolInd();
+  tombolTh();
+
+  // Kartu multi-select (menampilkan tahun terbaru yang dipilih)
+  $('kartu').innerHTML = '';
+  K.forEach((k, i) => {
+    const e = document.createElement('div');
+    e.className = pilihKab.has(k) ? 'on' : '';
+    e.style.setProperty('--c', W[i % 7]);
+    const nm = document.createElement('span');
+    nm.textContent = k;
+    const v = document.createElement('b');
+    v.textContent = f(d.find(x => x.kabupaten == k)[ind]);
+    e.append(nm, v);
+    e.onclick = () => {
+      if (pilihKab.has(k)) {
+        if (pilihKab.size > 1) pilihKab.delete(k);
+      } else {
+        pilihKab.add(k);
+      }
+      tampil();
+    };
+    $('kartu').append(e);
+  });
+
+  // Cerita dinamis (singkat, jelas, ada tren & rata-rata)
+  const rata = d.reduce((a, b) => a + b[ind], 0) / d.length;
+  const satuan = ind === 'miskin' ? '%' : ind === 'penduduk' ? ' jiwa' : ['uhh', 'hls', 'rls'].includes(ind) ? ' thn' : '';
+  const thLalu = T[T.indexOf(thAktif) - 1];
+  const labelTerbaik = isMiskin ? 'Terendah (terbaik)' : 'Tertinggi';
+  const labelTerburuk = isMiskin ? 'tertinggi' : 'terendah';
+
+  if (aktifList.length === 1) {
+    const kab = aktifList[0];
+    const s = d.find(x => x.kabupaten == kab);
+    const nilai = s[ind];
+    const bedaRata = nilai - rata;
+    const teksRata = bedaRata >= 0
+      ? `di atas rata-rata Papua Barat (${f(rata)}${satuan})`
+      : `di bawah rata-rata Papua Barat (${f(rata)}${satuan})`;
+
+    let teksTren = '';
+    if (thLalu !== undefined) {
+      const sLalu = D.find(x => x.kabupaten == kab && x.tahun == thLalu);
+      if (sLalu) {
+        const selisih = nilai - sLalu[ind];
+        const arah = selisih > 0 ? `naik +${f(selisih)}` : selisih < 0 ? `turun ${f(selisih)}` : 'stabil';
+        teksTren = ` (${arah}${satuan} dari ${thLalu})`;
+      }
+    }
+
+    $('cerita').innerHTML = `<b>${kab} (${thAktif}):</b> ${n} tercatat <b>${f(nilai)}${satuan}</b>${teksTren}, urutan ke-${u.indexOf(s) + 1} dari ${d.length} dan ${teksRata}. ${labelTerbaik}: ${terbaik.kabupaten} (${f(terbaik[ind])}${satuan}), ${labelTerburuk}: ${terendah.kabupaten} (${f(terendah[ind])}${satuan}). <br><small style="opacity:.85">${I[ind][1]}</small>`;
+  } else {
+    const sub = d.filter(x => pilihKab.has(x.kabupaten)).sort((a, b) => isMiskin ? a[ind] - b[ind] : b[ind] - a[ind]);
+    const unggul = sub[0];
+    $('cerita').innerHTML = `<b>Perbandingan ${aktifList.length} kabupaten (${thAktif}):</b> Rata-rata Papua Barat untuk ${n} adalah <b>${f(rata)}${satuan}</b>. Di antara yang dipilih, <b>${unggul.kabupaten}</b> paling unggul (<b>${f(unggul[ind])}${satuan}</b>). ${labelTerbaik} se-Papua Barat: ${terbaik.kabupaten} (${f(terbaik[ind])}${satuan}), ${labelTerburuk}: ${terendah.kabupaten} (${f(terendah[ind])}${satuan}). <br><small style="opacity:.85">${I[ind][1]}</small>`;
+  }
+
+  // Grafik 1: Bar Chart
+  $('j1').textContent = `${n} tiap kabupaten, ${thAktif}`;
+  gambar('c1', 'bar', {
+    labels: u.map(x => x.kabupaten),
+    datasets: [{
+      data: u.map(x => x[ind]),
+      backgroundColor: u.map(x => pilihKab.has(x.kabupaten) ? '#ffc421' : '#0b8f87'),
+      borderRadius: 8
+    }]
+  }, { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } });
+
+  // Grafik 2: Multi-Line Chart mengikuti kabupaten & tahun terpilih
+  $('j2').textContent = aktifList.length === 1
+    ? `Perubahan ${n} di ${aktifList[0]}`
+    : `Perbandingan ${n} (${aktifList.length} kabupaten)`;
+  gambar('c2', 'line', {
+    labels: thList,
+    datasets: aktifList.map(k => {
+      const ci = K.indexOf(k);
+      const warna = W[ci % 7];
+      return {
+        label: k,
+        data: thList.map(t => D.find(x => x.kabupaten == k && x.tahun == t)[ind]),
+        borderColor: warna,
+        backgroundColor: warna + '22',
+        fill: aktifList.length === 1,
+        tension: 0.3,
+        pointRadius: 5
+      };
+    })
+  }, { plugins: { legend: { display: aktifList.length > 1, position: 'bottom' } } });
+
+  // Grafik 3: Korelasi Pearson
+  const m = v => v.reduce((p, q) => p + q, 0) / v.length;
+  const x = d.map(e => e.miskin), y = d.map(e => e.ipm);
+  const mx = m(x), my = m(y);
+  let xy = 0, xx = 0, yy = 0;
+  x.forEach((v, i) => { xy += (v - mx) * (y[i] - my); xx += (v - mx) ** 2; yy += (y[i] - my) ** 2; });
+  const r = xy / Math.sqrt(xx * yy);
+  const nyata = d.length == 7 ? Math.abs(r) > 0.754 : null;
+  $('kait').innerHTML = nyata
+    ? `<b>Ya</b> (korelasi Pearson <b>r = ${r.toFixed(2)}</b>). Pada ${thAktif}, daerah dengan penduduk miskin lebih banyak cenderung punya IPM ${r < 0 ? 'lebih rendah' : 'lebih tinggi'}. Ini belum tentu sebab akibat.`
+    : `Pada ${thAktif} (<b>r = ${r.toFixed(2)}</b>), polanya belum cukup jelas untuk disimpulkan secara statistik.`;
+
+  gambar('c3', 'bubble', {
+    datasets: K.map((k, i) => {
+      const e = d.find(q => q.kabupaten == k);
+      return {
+        label: k,
+        data: [{ x: e.miskin, y: e.ipm, r: 6 + Math.sqrt(e.penduduk) / 20 }],
+        backgroundColor: W[i % 7] + (pilihKab.has(k) ? '' : '55')
+      };
+    })
+  }, {
+    plugins: { legend: { position: 'right' } },
+    scales: {
+      x: { title: { display: true, text: 'Penduduk miskin (%)' } },
+      y: { title: { display: true, text: 'IPM' } }
+    }
+  });
+
+  // Render Tabel Data Mentah sesuai pilihan kabupaten & tahun
+  const rows = D.filter(x => pilihKab.has(x.kabupaten) && pilihTh.has(x.tahun))
+    .sort((a, b) => a.kabupaten.localeCompare(b.kabupaten) || a.tahun - b.tahun);
+  $('tabelBody').innerHTML = rows.map(r => `
+    <tr class="${r.tahun === thAktif ? 'highlight' : ''}">
+      <td>${r.kabupaten}</td>
+      <td>${r.tahun}</td>
+      <td>${f(r.penduduk)}</td>
+      <td>${f(r.miskin)}</td>
+      <td>${f(r.rls)}</td>
+      <td>${f(r.hls)}</td>
+      <td>${f(r.uhh)}</td>
+      <td><b>${f(r.ipm)}</b></td>
+    </tr>
+  `).join('');
+}
+
+function ambil() {
+  return new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    setTimeout(gagal, 10000);
+    s.onerror = gagal;
+    window.terima = j => {
+      if (j.status == 'error') return gagal();
+      const h = j.table.cols.slice(0, 8).map(c => c.label.trim().toLowerCase());
+      ok(j.table.rows.filter(r => r.c[0] && r.c[0].v).map(r =>
+        Object.fromEntries(h.map((k, i) => {
+          const v = r.c[i]?.v;
+          return [k, i ? Number(String(v).replace(',', '.')) : v];
+        }))
+      ));
+    };
+    s.src = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?headers=1&tqx=responseHandler:terima&t=${Date.now()}`;
+    document.head.append(s);
+  });
+}
+
+async function mulai() {
+  let asal = 'Google Sheets (sumber data: BPS)';
+  try { D = await ambil(); if (!D.length || !(D[0].ipm > 0)) throw 0; }
+  catch { D = baca(CADANGAN); asal = 'salinan cadangan, karena Google Sheets tidak bisa dibaca (sumber data: BPS)'; }
+  K = [...new Set(D.map(x => x.kabupaten))];
+  T = [...new Set(D.map(x => x.tahun))].sort((a, b) => a - b);
+  pilihKab = new Set([K[0]]);
+  pilihTh = new Set(T);
+
+  $('btnAllTh').onclick = () => { pilihTh = new Set(T); tampil(); };
+  $('btnResetTh').onclick = () => { pilihTh = new Set([T.at(-1)]); tampil(); };
+  $('btnAllKab').onclick = () => { K.forEach(k => pilihKab.add(k)); tampil(); };
+  $('btnResetKab').onclick = () => { pilihKab = new Set([K[0]]); tampil(); };
+  $('btnDownload').onclick = downloadCSV;
+  $('sumber').textContent = 'Data dari ' + asal + '.';
+  tampil();
+}
+mulai();
+</script>
+</body>
+</html>
